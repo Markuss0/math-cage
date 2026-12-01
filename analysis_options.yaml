@@ -1,0 +1,9 @@
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - ios/**
+    - windows/**
+    - legacy-capacitor/**
+    - .tools/**
+include: package:flutter_lints/flutter.yaml
