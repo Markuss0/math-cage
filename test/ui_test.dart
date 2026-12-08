@@ -103,9 +103,14 @@ void main() {
     await tester.tap(find.text('Back to menu'));
     await tester.pumpAndSettle();
     expect(controller.hasGame, isFalse);
+    expect(find.text('CONTINUE'), findsNothing);
     await tester.tap(find.byKey(const ValueKey('size-3')));
     await tester.pumpAndSettle();
     expect(find.text('Solved!'), findsNothing);
+    expect(controller.game!.grid, everyElement(0));
+    expect(controller.game!.completed, isFalse);
+    expect(controller.game!.canUndo, isFalse);
+    expect(controller.statistics.total.solved, 1);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     controller.dispose();

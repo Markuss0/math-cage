@@ -102,9 +102,7 @@ class _SavedGame {
   final GameSession session;
   bool statsRecorded;
 
-  bool get hasProgress =>
-      session.grid.any((value) => value != 0) ||
-      session.notes.any((notes) => notes.isNotEmpty);
+  bool get canResume => session.hasProgress && !session.completed;
 
   Map<String, dynamic> toJson() => {
     'session': session.toJson(),
@@ -146,7 +144,7 @@ class AppController extends ChangeNotifier {
   bool get hasGame => game != null;
   List<int> get savedSizes =>
       _saves.entries
-          .where((entry) => entry.value.hasProgress)
+          .where((entry) => entry.value.canResume)
           .map((entry) => entry.key)
           .toList()
         ..sort();
@@ -201,7 +199,7 @@ class AppController extends ChangeNotifier {
     _saveCurrent();
     final generation = ++_generationId;
     final saved = forceNew ? null : _saves[size];
-    if (saved != null && saved.hasProgress) {
+    if (saved != null && saved.canResume) {
       game = saved.session;
       _startClock();
       _notify();

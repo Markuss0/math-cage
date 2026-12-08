@@ -57,6 +57,7 @@ void main() {
       expect(controller.game!.completed, isFalse);
       controller.redo();
       expect(controller.statistics.total.solved, 1);
+      controller.undo();
       await controller.flush();
       controller.dispose();
 
@@ -64,12 +65,67 @@ void main() {
       addTearDown(restored.dispose);
       await restored.initialize();
       await restored.startGame(3);
+      expect(restored.game!.completed, isFalse);
+      restored.redo();
       restored.undo();
       restored.redo();
       expect(restored.statistics.total.solved, 1);
       expect(restored.game!.completed, isTrue);
     },
   );
+
+  for (var size = 3; size <= 9; size++) {
+    test('a completed ${size}x$size save starts fresh after restart', () async {
+      final storage = MemoryGameStorage();
+      final controller = testController(storage);
+      await controller.initialize();
+      await controller.startGame(size);
+      controller.game!.elapsedSeconds = 92;
+      for (var cell = 0; cell < size * size; cell++) {
+        controller.selectCell(cell);
+        controller.input(controller.game!.puzzle.solution[cell]);
+      }
+      expect(controller.game!.completed, isTrue);
+      expect(controller.savedSizes, isEmpty);
+      await controller.flush();
+      controller.dispose();
+
+      var generated = 0;
+      final restored = AppController(
+        storage: storage,
+        puzzleFactory: (requestedSize) async {
+          generated++;
+          return fixturePuzzle(requestedSize);
+        },
+        startTimer: false,
+      );
+      addTearDown(restored.dispose);
+      await restored.initialize();
+      expect(restored.savedSizes, isEmpty);
+      expect(generated, 0);
+      await restored.startGame(size);
+      expect(generated, 1);
+      expect(restored.game!.grid, everyElement(0));
+      expect(restored.game!.notes, everyElement(isEmpty));
+      expect(restored.game!.elapsedSeconds, 0);
+      expect(restored.game!.completed, isFalse);
+      expect(restored.game!.canUndo, isFalse);
+      expect(restored.game!.canRedo, isFalse);
+      expect(restored.statistics.total.solved, 1);
+      expect(restored.statistics.bySize[size]!.totalSeconds, 92);
+
+      restored.game!.elapsedSeconds = 110;
+      for (var cell = 0; cell < size * size; cell++) {
+        restored.selectCell(cell);
+        restored.input(restored.game!.puzzle.solution[cell]);
+      }
+      expect(restored.game!.completed, isTrue);
+      expect(restored.statistics.total.solved, 2);
+      expect(restored.statistics.bySize[size]!.totalSeconds, 202);
+      expect(restored.statistics.bySize[size]!.bestSeconds, 92);
+      await restored.flush();
+    });
+  }
 
   test('different board sizes keep independent games', () async {
     final controller = testController(MemoryGameStorage());
