@@ -52,6 +52,11 @@ class GameBoard extends StatelessWidget {
             8: 8.32,
             9: 7.68,
           }[game.size]!;
+          final labelHeight = math.min(
+            MediaQuery.textScalerOf(context).scale(labelSize),
+            cellSide / 3,
+          );
+          final notesTop = 3 + labelHeight + 3;
           return DecoratedBox(
             decoration: BoxDecoration(color: const Color(0xff1b1b20)),
             child: Stack(
@@ -108,7 +113,7 @@ class GameBoard extends StatelessWidget {
                                   )
                                 else if (notes[index].isNotEmpty)
                                   Positioned.fill(
-                                    top: 2,
+                                    top: notesTop,
                                     left: 2,
                                     right: 2,
                                     bottom: 2,
@@ -122,6 +127,7 @@ class GameBoard extends StatelessWidget {
                                     top: 3,
                                     left: 5,
                                     right: 3,
+                                    height: labelHeight,
                                     child: Align(
                                       alignment: Alignment.topLeft,
                                       child: FittedBox(
