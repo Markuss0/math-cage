@@ -125,28 +125,31 @@ class _HomeState extends State<_Home> {
     final newGame = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
-      builder: (dialogContext) => AlertDialog(
-        icon: Icon(
-          Icons.check_circle_outline_rounded,
-          size: 44,
-          color: paletteFor(game.size).accent,
-        ),
-        title: const Text('Solved!'),
-        content: Text(
-          'Great job! You solved this ${game.size}×${game.size} puzzle '
-          'in ${formatDuration(game.elapsedSeconds)}.',
-          textAlign: TextAlign.center,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Back to menu'),
+      builder: (dialogContext) => Theme(
+        data: _puzzleDialogTheme(dialogContext, game.size),
+        child: AlertDialog(
+          icon: Icon(
+            Icons.check_circle_outline_rounded,
+            size: 44,
+            color: paletteFor(game.size).accent,
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('New game'),
+          title: const Text('Solved!'),
+          content: Text(
+            'Great job! You solved this ${game.size}×${game.size} puzzle '
+            'in ${formatDuration(game.elapsedSeconds)}.',
+            textAlign: TextAlign.center,
           ),
-        ],
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Back to menu'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('New game'),
+            ),
+          ],
+        ),
       ),
     );
     if (!mounted || !identical(controller.game, game)) return;
@@ -965,6 +968,7 @@ class _GameScreen extends StatelessWidget {
       title: 'New puzzle?',
       message: 'Replace this Math Cage puzzle with a new one?',
       confirmLabel: 'New puzzle',
+      puzzleSize: game.size,
     );
     if (confirmed && context.mounted) {
       await _startGame(context, controller, game.size, forceNew: true);
@@ -978,6 +982,7 @@ class _GameScreen extends StatelessWidget {
       message:
           'Remove all entered numbers and notes? You can undo this action.',
       confirmLabel: 'Clear board',
+      puzzleSize: game.size,
     )) {
       controller.clearBoard();
     }
@@ -1448,28 +1453,44 @@ class _GeneratingOverlay extends StatelessWidget {
   );
 }
 
+ThemeData _puzzleDialogTheme(BuildContext context, int size) {
+  final theme = Theme.of(context);
+  return theme.copyWith(
+    colorScheme: theme.colorScheme.copyWith(
+      primary: paletteFor(size).light,
+      onPrimary: backgroundColor,
+    ),
+  );
+}
+
 Future<bool> _confirm(
   BuildContext context, {
   required String title,
   required String message,
   required String confirmLabel,
+  int? puzzleSize,
 }) async =>
     await showDialog<bool>(
       context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(title),
-        content: Text(message),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            key: const ValueKey('confirm-action-button'),
-            onPressed: () => Navigator.pop(dialogContext, true),
-            child: Text(confirmLabel),
-          ),
-        ],
+      builder: (dialogContext) => Theme(
+        data: puzzleSize == null
+            ? Theme.of(dialogContext)
+            : _puzzleDialogTheme(dialogContext, puzzleSize),
+        child: AlertDialog(
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              key: const ValueKey('confirm-action-button'),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: Text(confirmLabel),
+            ),
+          ],
+        ),
       ),
     ) ??
     false;
