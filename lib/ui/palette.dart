@@ -26,12 +26,15 @@ const sizePalettes = <int, SizePalette>{
 
 SizePalette paletteFor(int size) => sizePalettes[size] ?? sizePalettes[6]!;
 
-String sizeDescription(int size) {
-  if (size <= 4) return 'Quick';
-  if (size <= 6) return 'Classic';
-  if (size <= 8) return 'Expert';
-  return 'Master';
-}
+String sizeDescription(int size) => switch (size) {
+  3 => 'Quick',
+  4 => 'Casual',
+  5 => 'Classic',
+  6 => 'Tricky',
+  7 => 'Advanced',
+  8 => 'Expert',
+  _ => 'Master',
+};
 
 String formatDuration(num? seconds) {
   if (seconds == null || !seconds.isFinite) return '-';
